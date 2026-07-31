@@ -1,0 +1,7 @@
+/coverage_html
+/out
+/*.dSYM
+*.pch
+*.profdata
+*.profraw
+test_all
