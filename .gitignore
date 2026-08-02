@@ -1,6 +1,7 @@
 /coverage_html
 /out
 /*.dSYM
+.DS_Store
 *.pch
 *.profdata
 *.profraw
