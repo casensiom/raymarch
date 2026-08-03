@@ -1,5 +1,5 @@
 CC ?= cc
-CFLAGS ?= -std=c99 -Wall -Wextra -O0 -g
+CFLAGS ?= -std=c99 -Wall -Wextra -O2
 COV_FLAGS = -fprofile-instr-generate -fcoverage-mapping -O0
 TEST_BIN = test_all
 

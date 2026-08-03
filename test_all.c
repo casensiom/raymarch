@@ -6,37 +6,42 @@
 #define MATRIX_IMPLEMENTATION
 #include "matrix.h"
 
-static int g_assert_total  = 0;
+static int g_assert_total = 0;
 static int g_assert_failed = 0;
 
 #define TEST_EPS ((VECTOR_TYPE)1e-5)
 
 #define ASSERT_TRUE(cond)                                            \
-    do {                                                             \
+    do                                                               \
+    {                                                                \
         g_assert_total++;                                            \
-        if(!(cond)) {                                                \
+        if (!(cond))                                                 \
+        {                                                            \
             g_assert_failed++;                                       \
             printf("[FAIL] %s:%d: %s\n", __FILE__, __LINE__, #cond); \
         }                                                            \
-    } while(0)
+    } while (0)
 
 #define ASSERT_FLOAT_EQ(a, b, eps) ASSERT_TRUE(fabs((double)((a) - (b))) <= (double)(eps))
 
 static void
-assert_vec2_eq(vec2 a, vec2 b, VECTOR_TYPE eps) {
+assert_vec2_eq(vec2 a, vec2 b, VECTOR_TYPE eps)
+{
     ASSERT_FLOAT_EQ(a.x, b.x, eps);
     ASSERT_FLOAT_EQ(a.y, b.y, eps);
 }
 
 static void
-assert_vec3_eq(vec3 a, vec3 b, VECTOR_TYPE eps) {
+assert_vec3_eq(vec3 a, vec3 b, VECTOR_TYPE eps)
+{
     ASSERT_FLOAT_EQ(a.x, b.x, eps);
     ASSERT_FLOAT_EQ(a.y, b.y, eps);
     ASSERT_FLOAT_EQ(a.z, b.z, eps);
 }
 
 static void
-assert_vec4_eq(vec4 a, vec4 b, VECTOR_TYPE eps) {
+assert_vec4_eq(vec4 a, vec4 b, VECTOR_TYPE eps)
+{
     ASSERT_FLOAT_EQ(a.x, b.x, eps);
     ASSERT_FLOAT_EQ(a.y, b.y, eps);
     ASSERT_FLOAT_EQ(a.z, b.z, eps);
@@ -44,7 +49,8 @@ assert_vec4_eq(vec4 a, vec4 b, VECTOR_TYPE eps) {
 }
 
 static void
-test_scalar_helpers(void) {
+test_scalar_helpers(void)
+{
     ASSERT_TRUE(ipow(2, 0) == 1);
     ASSERT_TRUE(ipow(2, 10) == 1024);
     ASSERT_TRUE(ipow(-2, 3) == -8);
@@ -62,10 +68,22 @@ test_scalar_helpers(void) {
     ASSERT_FLOAT_EQ(vec_clamp((VECTOR_TYPE)-5.0, (VECTOR_TYPE)-2.0, (VECTOR_TYPE)3.0), (VECTOR_TYPE)-2.0, TEST_EPS);
     ASSERT_FLOAT_EQ(vec_clamp((VECTOR_TYPE)7.0, (VECTOR_TYPE)-2.0, (VECTOR_TYPE)3.0), (VECTOR_TYPE)3.0, TEST_EPS);
     ASSERT_FLOAT_EQ(vec_abs((VECTOR_TYPE)-3.5), (VECTOR_TYPE)3.5, TEST_EPS);
+
+    ASSERT_FLOAT_EQ(vec_fract((VECTOR_TYPE)2.9), (VECTOR_TYPE)0.9, TEST_EPS);
+    ASSERT_FLOAT_EQ(vec_fract((VECTOR_TYPE)-2.1), (VECTOR_TYPE)0.9, TEST_EPS);
+    ASSERT_FLOAT_EQ(vec_exp((VECTOR_TYPE)0.0), (VECTOR_TYPE)1.0, TEST_EPS);
+    ASSERT_FLOAT_EQ(vec_exp((VECTOR_TYPE)1.0), (VECTOR_TYPE)2.71828183, (VECTOR_TYPE)1e-4);
+    ASSERT_FLOAT_EQ(vec_tanh((VECTOR_TYPE)0.0), (VECTOR_TYPE)0.0, TEST_EPS);
+    ASSERT_FLOAT_EQ(vec_tanh((VECTOR_TYPE)10.0), (VECTOR_TYPE)1.0, (VECTOR_TYPE)1e-3);
+    ASSERT_FLOAT_EQ(vec_mix((VECTOR_TYPE)10.0, (VECTOR_TYPE)20.0, (VECTOR_TYPE)0.25), (VECTOR_TYPE)12.5, TEST_EPS);
+    ASSERT_FLOAT_EQ(vec_smoothstep((VECTOR_TYPE)0.0, (VECTOR_TYPE)1.0, (VECTOR_TYPE)0.5), (VECTOR_TYPE)0.5, TEST_EPS);
+    ASSERT_FLOAT_EQ(vec_smoothstep((VECTOR_TYPE)0.0, (VECTOR_TYPE)1.0, (VECTOR_TYPE)-1.0), (VECTOR_TYPE)0.0, TEST_EPS);
+    ASSERT_FLOAT_EQ(vec_smoothstep((VECTOR_TYPE)0.0, (VECTOR_TYPE)1.0, (VECTOR_TYPE)2.0), (VECTOR_TYPE)1.0, TEST_EPS);
 }
 
 static void
-test_swizzle(void) {
+test_swizzle(void)
+{
     vec4 v = {.x = (VECTOR_TYPE)1, .y = (VECTOR_TYPE)2, .z = (VECTOR_TYPE)3, .w = (VECTOR_TYPE)4};
 
     VECTOR_TYPE s = VECTOR_GET(v, z);
@@ -82,7 +100,8 @@ test_swizzle(void) {
 }
 
 static void
-test_vec2_methods(void) {
+test_vec2_methods(void)
+{
     vec2 a = {.x = (VECTOR_TYPE)2.0, .y = (VECTOR_TYPE)-3.0};
     vec2 b = {.x = (VECTOR_TYPE)4.0, .y = (VECTOR_TYPE)6.0};
 
@@ -107,6 +126,15 @@ test_vec2_methods(void) {
     assert_vec2_eq(vec2_exp((vec2){.x = 0.0, .y = 1.0}), (vec2){.x = 1.0, .y = (VECTOR_TYPE)2.71828183}, (VECTOR_TYPE)1e-4);
     assert_vec2_eq(vec2_tanh((vec2){.x = 0.0, .y = 10.0}), (vec2){.x = 0.0, .y = 1.0}, (VECTOR_TYPE)1e-3);
 
+    assert_vec2_eq(vec2_init((VECTOR_TYPE)3.0), (vec2){.x = 3.0, .y = 3.0}, TEST_EPS);
+    assert_vec2_eq(vec2_make((VECTOR_TYPE)1.0, (VECTOR_TYPE)2.0), (vec2){.x = 1.0, .y = 2.0}, TEST_EPS);
+    assert_vec2_eq(vec2_fract((vec2){.x = 2.9, .y = -2.1}), (vec2){.x = 0.9, .y = 0.9}, TEST_EPS);
+    assert_vec2_eq(vec2_mix((vec2){.x = 0.0, .y = 10.0}, (vec2){.x = 10.0, .y = 20.0}, (VECTOR_TYPE)0.25),
+                   (vec2){.x = 2.5, .y = 12.5}, TEST_EPS);
+    assert_vec2_eq(vec2_smoothstep((vec2){.x = 0.0, .y = 0.0}, (vec2){.x = 1.0, .y = 1.0}, (vec2){.x = 0.5, .y = 0.25}),
+                   (vec2){.x = 0.5, .y = 0.15625}, TEST_EPS);
+    assert_vec2_eq(vec2_reflect((vec2){.x = 1.0, .y = -1.0}, (vec2){.x = 0.0, .y = 1.0}), (vec2){.x = 1.0, .y = 1.0}, TEST_EPS);
+
     ASSERT_FLOAT_EQ(vec2_dot((vec2){.x = 1.0, .y = 2.0}, (vec2){.x = 3.0, .y = 4.0}), (VECTOR_TYPE)11.0, TEST_EPS);
     ASSERT_FLOAT_EQ(vec2_sqrlen((vec2){.x = 3.0, .y = 4.0}), (VECTOR_TYPE)25.0, TEST_EPS);
     ASSERT_FLOAT_EQ(vec2_len((vec2){.x = 3.0, .y = 4.0}), (VECTOR_TYPE)5.0, TEST_EPS);
@@ -121,7 +149,8 @@ test_vec2_methods(void) {
 }
 
 static void
-test_vec3_methods(void) {
+test_vec3_methods(void)
+{
     vec3 a = {.x = (VECTOR_TYPE)2.0, .y = (VECTOR_TYPE)-3.0, .z = (VECTOR_TYPE)4.0};
     vec3 b = {.x = (VECTOR_TYPE)4.0, .y = (VECTOR_TYPE)6.0, .z = (VECTOR_TYPE)-8.0};
 
@@ -151,6 +180,17 @@ test_vec3_methods(void) {
                    (vec3){.x = 1.0, .y = (VECTOR_TYPE)2.71828183, .z = (VECTOR_TYPE)0.36787944}, (VECTOR_TYPE)1e-4);
     assert_vec3_eq(vec3_tanh((vec3){.x = 0.0, .y = 10.0, .z = -10.0}), (vec3){.x = 0.0, .y = 1.0, .z = -1.0}, (VECTOR_TYPE)1e-3);
 
+    assert_vec3_eq(vec3_init((VECTOR_TYPE)3.0), (vec3){.x = 3.0, .y = 3.0, .z = 3.0}, TEST_EPS);
+    assert_vec3_eq(vec3_make((VECTOR_TYPE)1.0, (VECTOR_TYPE)2.0, (VECTOR_TYPE)3.0), (vec3){.x = 1.0, .y = 2.0, .z = 3.0}, TEST_EPS);
+    assert_vec3_eq(vec3_fract((vec3){.x = 2.9, .y = -2.1, .z = 4.7}), (vec3){.x = 0.9, .y = 0.9, .z = 0.7}, TEST_EPS);
+    assert_vec3_eq(vec3_mix((vec3){.x = 0.0, .y = 10.0, .z = 20.0}, (vec3){.x = 10.0, .y = 20.0, .z = 40.0}, (VECTOR_TYPE)0.25),
+                   (vec3){.x = 2.5, .y = 12.5, .z = 25.0}, TEST_EPS);
+    assert_vec3_eq(vec3_smoothstep((vec3){.x = 0.0, .y = 0.0, .z = 0.0}, (vec3){.x = 1.0, .y = 1.0, .z = 1.0},
+                                   (vec3){.x = 0.5, .y = 0.25, .z = 0.75}),
+                   (vec3){.x = 0.5, .y = 0.15625, .z = 0.84375}, TEST_EPS);
+    assert_vec3_eq(vec3_reflect((vec3){.x = 1.0, .y = -1.0, .z = 0.0}, (vec3){.x = 0.0, .y = 1.0, .z = 0.0}),
+                   (vec3){.x = 1.0, .y = 1.0, .z = 0.0}, TEST_EPS);
+
     ASSERT_FLOAT_EQ(vec3_dot((vec3){.x = 1.0, .y = 2.0, .z = 3.0}, (vec3){.x = 3.0, .y = 4.0, .z = 5.0}), (VECTOR_TYPE)26.0, TEST_EPS);
     ASSERT_FLOAT_EQ(vec3_sqrlen((vec3){.x = 2.0, .y = 3.0, .z = 6.0}), (VECTOR_TYPE)49.0, TEST_EPS);
     ASSERT_FLOAT_EQ(vec3_len((vec3){.x = 2.0, .y = 3.0, .z = 6.0}), (VECTOR_TYPE)7.0, TEST_EPS);
@@ -175,7 +215,8 @@ test_vec3_methods(void) {
 }
 
 static void
-test_vec4_methods(void) {
+test_vec4_methods(void)
+{
     vec4 a = {.x = (VECTOR_TYPE)2.0, .y = (VECTOR_TYPE)-3.0, .z = (VECTOR_TYPE)4.0, .w = (VECTOR_TYPE)-5.0};
     vec4 b = {.x = (VECTOR_TYPE)4.0, .y = (VECTOR_TYPE)6.0, .z = (VECTOR_TYPE)-8.0, .w = (VECTOR_TYPE)10.0};
 
@@ -208,6 +249,20 @@ test_vec4_methods(void) {
     assert_vec4_eq(vec4_tanh((vec4){.x = 0.0, .y = 10.0, .z = -10.0, .w = 0.5}),
                    (vec4){.x = 0.0, .y = 1.0, .z = -1.0, .w = (VECTOR_TYPE)0.46211716}, (VECTOR_TYPE)1e-3);
 
+    assert_vec4_eq(vec4_init((VECTOR_TYPE)3.0), (vec4){.x = 3.0, .y = 3.0, .z = 3.0, .w = 3.0}, TEST_EPS);
+    assert_vec4_eq(vec4_make((VECTOR_TYPE)1.0, (VECTOR_TYPE)2.0, (VECTOR_TYPE)3.0, (VECTOR_TYPE)4.0),
+                   (vec4){.x = 1.0, .y = 2.0, .z = 3.0, .w = 4.0}, TEST_EPS);
+    assert_vec4_eq(vec4_fract((vec4){.x = 2.9, .y = -2.1, .z = 4.7, .w = -3.3}),
+                   (vec4){.x = 0.9, .y = 0.9, .z = 0.7, .w = 0.7}, TEST_EPS);
+    assert_vec4_eq(vec4_mix((vec4){.x = 0.0, .y = 10.0, .z = 20.0, .w = 30.0}, (vec4){.x = 10.0, .y = 20.0, .z = 40.0, .w = 50.0},
+                            (VECTOR_TYPE)0.25),
+                   (vec4){.x = 2.5, .y = 12.5, .z = 25.0, .w = 35.0}, TEST_EPS);
+    assert_vec4_eq(vec4_smoothstep((vec4){.x = 0.0, .y = 0.0, .z = 0.0, .w = 0.0}, (vec4){.x = 1.0, .y = 1.0, .z = 1.0, .w = 1.0},
+                                   (vec4){.x = 0.5, .y = 0.25, .z = 0.75, .w = 0.5}),
+                   (vec4){.x = 0.5, .y = 0.15625, .z = 0.84375, .w = 0.5}, TEST_EPS);
+    assert_vec4_eq(vec4_reflect((vec4){.x = 1.0, .y = -1.0, .z = 0.0, .w = 0.0}, (vec4){.x = 0.0, .y = 1.0, .z = 0.0, .w = 0.0}),
+                   (vec4){.x = 1.0, .y = 1.0, .z = 0.0, .w = 0.0}, TEST_EPS);
+
     ASSERT_FLOAT_EQ(vec4_dot((vec4){.x = 1.0, .y = 2.0, .z = 3.0, .w = 4.0}, (vec4){.x = 3.0, .y = 4.0, .z = 5.0, .w = 6.0}),
                     (VECTOR_TYPE)50.0, TEST_EPS);
     ASSERT_FLOAT_EQ(vec4_sqrlen((vec4){.x = 1.0, .y = 2.0, .z = 2.0, .w = 4.0}), (VECTOR_TYPE)25.0, TEST_EPS);
@@ -226,7 +281,8 @@ test_vec4_methods(void) {
 }
 
 static void
-assert_mat2_eq(mat2 a, mat2 b, VECTOR_TYPE eps) {
+assert_mat2_eq(mat2 a, mat2 b, VECTOR_TYPE eps)
+{
     ASSERT_FLOAT_EQ(a._11, b._11, eps);
     ASSERT_FLOAT_EQ(a._12, b._12, eps);
     ASSERT_FLOAT_EQ(a._21, b._21, eps);
@@ -234,7 +290,8 @@ assert_mat2_eq(mat2 a, mat2 b, VECTOR_TYPE eps) {
 }
 
 static void
-assert_mat3_eq(mat3 a, mat3 b, VECTOR_TYPE eps) {
+assert_mat3_eq(mat3 a, mat3 b, VECTOR_TYPE eps)
+{
     ASSERT_FLOAT_EQ(a._11, b._11, eps);
     ASSERT_FLOAT_EQ(a._12, b._12, eps);
     ASSERT_FLOAT_EQ(a._13, b._13, eps);
@@ -247,12 +304,16 @@ assert_mat3_eq(mat3 a, mat3 b, VECTOR_TYPE eps) {
 }
 
 static void
-test_mat2_methods(void) {
+test_mat2_methods(void)
+{
     mat2 z = mat2_zero();
     assert_mat2_eq(z, (mat2){._11 = 0.0, ._12 = 0.0, ._21 = 0.0, ._22 = 0.0}, TEST_EPS);
 
     mat2 id = mat2_id();
     assert_mat2_eq(id, (mat2){._11 = 1.0, ._12 = 0.0, ._21 = 0.0, ._22 = 1.0}, TEST_EPS);
+
+    mat2 from_v4 = mat2_from_vec4((vec4){.x = 1.0, .y = 2.0, .z = 3.0, .w = 4.0});
+    assert_mat2_eq(from_v4, (mat2){._11 = 1.0, ._12 = 2.0, ._21 = 3.0, ._22 = 4.0}, TEST_EPS);
 
     mat2 a = (mat2){._11 = 1.0, ._12 = 2.0, ._21 = 3.0, ._22 = 4.0};
     mat2 b = (mat2){._11 = 5.0, ._12 = 6.0, ._21 = 7.0, ._22 = 8.0};
@@ -267,7 +328,8 @@ test_mat2_methods(void) {
 }
 
 static void
-test_mat3_methods(void) {
+test_mat3_methods(void)
+{
     mat3 z = mat3_zero();
     assert_mat3_eq(z, (mat3){._11 = 0.0, ._12 = 0.0, ._13 = 0.0, ._21 = 0.0, ._22 = 0.0, ._23 = 0.0, ._31 = 0.0, ._32 = 0.0, ._33 = 0.0},
                    TEST_EPS);
@@ -292,8 +354,8 @@ test_mat3_methods(void) {
     assert_vec3_eq(mat3_mul_vec3(perm, (vec3){.x = 1.0, .y = 2.0, .z = 3.0}), (vec3){.x = 2.0, .y = 3.0, .z = 1.0}, TEST_EPS);
 }
 
-int
-main(void) {
+int main(void)
+{
     test_scalar_helpers();
     test_swizzle();
     test_vec2_methods();

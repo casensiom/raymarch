@@ -54,6 +54,7 @@ typedef union {
 
 MATRIX_EXPORT mat2 mat2_zero();
 MATRIX_EXPORT mat2 mat2_id();
+MATRIX_EXPORT mat2 mat2_from_vec4(vec4 v);
 MATRIX_EXPORT mat2 mat2_mul(mat2 a, mat2 b);
 MATRIX_EXPORT vec2 mat2_mul_vec2(mat2 m, vec2 v);
 
@@ -71,6 +72,12 @@ mat2_zero() {
 MATRIX_EXPORT mat2
 mat2_id() {
     return (mat2){._11 = MATRIX_VAL_1, ._12 = MATRIX_VAL_0, ._21 = MATRIX_VAL_0, ._22 = MATRIX_VAL_1};
+}
+MATRIX_EXPORT mat2 mat2_from_vec4(vec4 v) {
+    return (mat2){._11 = v.x,
+                  ._12 = v.y,
+                  ._21 = v.z,
+                  ._22 = v.w};
 }
 MATRIX_EXPORT mat2
 mat2_mul(mat2 a, mat2 b) {

@@ -6,3 +6,4 @@
 *.profdata
 *.profraw
 test_all
+render
