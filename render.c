@@ -20,7 +20,7 @@ vec4 iMouse;                // mouse pixel coords. xy: current (if MLB down), zw
 vec4 iDate;        // (year, month, day, time in seconds)
 float iSampleRate; // sound sample rate (i.e., 44100)
 
-#define AA 1
+#define AA 3
 
 //------------------------------------------------------------------
 
@@ -220,7 +220,134 @@ vec4 mainImage(vec2 fragCoord)
     fragColor.w = 1.0;
     return fragColor;
 }
+//------------------------------------------------------------------
+// The MIT License
+// Copyright © 2025 Inigo Quilez
+// Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+// sdgLink() returns the link SDF and its gradient at the same time.
+// This means the normal to the box surface can be used during the
+// raymarch loop rather inexpensivelly (compared to sampling the SDF
+// multiple times to evaluate a normal for it).
+//
+// It's the 3D version of https://www.shadertoy.com/view/wlcXD2
+//
+// List of other 3D distances+gradients/normals:
+//   https://iquilezles.org/articles/distgradfunctions3d
+// and
+//   https://www.shadertoy.com/playlist/cXccR2
+
+// .x = f(p)
+// .y = ∂f(p)/∂x
+// .z = ∂f(p)/∂y
+// .w = ∂f(p)/∂z
+// .yzw = ∇f(p) with ‖∇f(p)‖ = 1
+vec4 sdgLink(vec3 p, float le, float r1, float r2)
+{
+    vec3 q = vec3_make(p.x, p.y - vec_clamp(p.y, -le, le), p.z);
+    float w = vec2_len(q.xy);
+    float l = vec2_len(vec2_make(w - r1, q.z));
+    vec2 tmp1 = vec2_mul(vec2_init(r1), vec2_div(q.xy, vec2_init(w)));
+    vec3 tmp2 = vec3_div(vec3_sub(q, vec3_make(tmp1.x, tmp1.y, 0.0)), vec3_init(l));
+    return vec4_make(l - r2, tmp2.x, tmp2.y, tmp2.z);
+}
+
+vec4 sdgMap(vec3 pos)
+{
+    // animate
+    pos.y += 0.5 * iTime;
+
+    // paramteres
+    const float le = 0.13, r1 = 0.2, r2 = 0.09;
+
+    // make a chain out of sdLink's
+    vec3 a = pos;
+    a.y = vec_fract(a.y) - 0.5;
+    vec3 b = pos;
+    b.y = vec_fract(b.y + 0.5) - 0.5;
+
+    vec4 sdg1 = sdgLink(a, le, r1, r2);
+    vec4 sdg2 = sdgLink(VECTOR_GET(b, z, y, x), le, r1, r2);
+
+    return sdg1.x < sdg2.x ? sdg1 : VECTOR_GET(sdg2, x, w, z, y);
+}
+
+vec4 linkImage(vec2 fragCoord)
+{
+    // camera movement
+    float an = 0.5 * (iTime - 10.0);
+    vec3 ro = vec3_mul(vec3_init(1.4), vec3_make(1.0 * cos(an), 0.5, 1.0 * sin(an)));
+    vec3 ta = {0};
+    // camera matrix
+    vec3 ww = vec3_norm(vec3_sub(ta, ro));
+    vec3 uu = vec3_norm(vec3_cross(ww, vec3_make(0.0, 1.0, 0.0)));
+    vec3 vv = vec3_norm(vec3_cross(uu, ww));
+
+    // render
+    vec3 tot = {0};
+#if AA > 1
+    for (int m = 0; m < AA; m++)
+        for (int n = 0; n < AA; n++)
+        {
+            // pixel coordinates
+            vec2 o = vec2_sub(vec2_div(vec2_make((float)(m), (float)(n)), vec2_init((float)(AA))), vec2_init(0.5));
+            vec2 p = vec2_div(vec2_sub(vec2_mul(vec2_init(2.0), vec2_add(fragCoord, o)), iResolution.xy), vec2_init(iResolution.y));
+#else
+    vec2 p = vec2_div(vec2_sub(vec2_mul(vec2_init(2.0), fragCoord), iResolution.xy), vec2_init(iResolution.y));
+#endif
+
+            // create view ray
+            vec3 rd = vec3_norm(vec3_add(vec3_add(vec3_mul(vec3_init(p.x), uu), vec3_mul(vec3_init(p.y), vv)), vec3_mul(vec3_init(2.0), ww)));
+
+            // raymarch
+            const float tmax = 5.0;
+            float t = 0.0;
+            for (int i = 0; i < 256; i++)
+            {
+                vec3 pos = vec3_add(ro, vec3_mul(vec3_init(t), rd));
+                float h = sdgMap(pos).x;
+                // h = max(h,pos.z); // use to see interior gradient
+                if (h < 0.0001 || t > tmax)
+                    break;
+                t += h;
+            }
+
+            // shading/lighting
+            vec3 col = {0};
+            if (t < tmax)
+            {
+                vec3 pos = vec3_add(ro, vec3_mul(vec3_init(t), rd));
+                vec3 nor = sdgMap(pos).yzw;
+
+// numerical normal for comparison (https://iquilezles.org/articles/normalsSDF)
+#if 0
+                const vec2 e = vec2_make(1, -1);
+                const float eps = 0.0002;
+                vec3 exyy = vec3_mul(VECTOR_GET(e, x, y, y), vec3_init(sdgMap(vec3_add(pos, vec3_mul(VECTOR_GET(e, x, y, y), vec3_init(eps)))).x));
+                vec3 eyyx = vec3_mul(VECTOR_GET(e, y, y, x), vec3_init(sdgMap(vec3_add(pos, vec3_mul(VECTOR_GET(e, y, y, x), vec3_init(eps)))).x));
+                vec3 eyxy = vec3_mul(VECTOR_GET(e, y, x, y), vec3_init(sdgMap(vec3_add(pos, vec3_mul(VECTOR_GET(e, y, x, y), vec3_init(eps)))).x));
+                vec3 exxx = vec3_mul(VECTOR_GET(e, x, x, x), vec3_init(sdgMap(vec3_add(pos, vec3_mul(VECTOR_GET(e, x, x, x), vec3_init(eps)))).x));
+                nor = vec3_norm(vec3_add(vec3_add(vec3_add(exyy, eyyx), eyxy), exxx));
+#endif
+
+                float dif = vec_clamp(vec3_dot(nor, vec3_init(0.57703)), 0.0, 1.0);
+                float amb = 0.5 + 0.5 * vec3_dot(nor, vec3_make(0.0, 1.0, 0.0));
+                col = vec3_add(vec3_mul(vec3_make(0.2, 0.3, 0.4), vec3_init(amb)), vec3_mul(vec3_make(0.85, 0.75, 0.65), vec3_init(dif)));
+                vec3 part = vec3_add(vec3_init(0.5), vec3_mul(vec3_init(0.5), nor));
+                col = vec3_mul(col, vec3_mul(part, part));
+            }
+
+            // gamma (yes, before accumulation even though light accum is linear)
+            col = vec3_sqrt(col);
+            tot = vec3_add(tot, col);
+#if AA > 1
+        }
+    tot = vec3_div(tot, vec3_init((float)(AA * AA)));
+#endif
+
+    return vec4_make(tot.x, tot.y, tot.z, 1.0);
+}
+//------------------------------------------------------------------
 vec4 plasmaImage(vec2 fragCoord)
 {
     // https://x.com/XorDev/status/1894123951401378051
@@ -346,6 +473,8 @@ int main(void)
                 vec4 color = waterShader(fragCoord);
 #elif 0
                 vec4 color = kaleidoscopeImage(fragCoord);
+#elif 1
+                vec4 color = linkImage(fragCoord);
 #else
                 vec4 color = mainImage(fragCoord);
 #endif
